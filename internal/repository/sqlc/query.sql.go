@@ -98,6 +98,54 @@ func (q *Queries) GetUserByEmail(ctx context.Context, email string) (GetUserByEm
 	return i, err
 }
 
+const listPosts = `-- name: ListPosts :many
+SELECT id, content, user_id, created_at
+FROM posts
+ORDER BY id
+LIMIT $1
+OFFSET $2
+`
+
+type ListPostsParams struct {
+	Limit  int32
+	Offset int32
+}
+
+type ListPostsRow struct {
+	ID        uuid.UUID
+	Content   string
+	UserID    uuid.UUID
+	CreatedAt time.Time
+}
+
+func (q *Queries) ListPosts(ctx context.Context, arg ListPostsParams) ([]ListPostsRow, error) {
+	rows, err := q.db.QueryContext(ctx, listPosts, arg.Limit, arg.Offset)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListPostsRow
+	for rows.Next() {
+		var i ListPostsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Content,
+			&i.UserID,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const markEmailAsVerified = `-- name: MarkEmailAsVerified :exec
 UPDATE users
 SET email_verified_at = NOW()

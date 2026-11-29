@@ -30,3 +30,14 @@ func (ts *TweetService) Post(ctx context.Context, content string, userID uuid.UU
 
 	return nil
 }
+
+func (ts *TweetService) List(ctx context.Context, limit, offset int32) ([]repository.ListPostsRow, error) {
+	listPostsParam := repository.ListPostsParams{Limit: limit, Offset: offset}
+	posts, err := ts.queries.ListPosts(ctx, listPostsParam)
+	if err != nil {
+		return nil, err
+	}
+
+	return posts, nil
+
+}

@@ -2,6 +2,7 @@ package controller
 
 import (
 	"net/http"
+	"strconv"
 
 	"github.com/gin-contrib/sessions"
 	"github.com/gin-gonic/gin"
@@ -45,7 +46,37 @@ func (tc *TweetController) POST(c *gin.Context) {
 	return
 }
 
-func ListTweets(c *gin.Context) {}
+func (tc *TweetController) List(c *gin.Context) {
+	page, err := strconv.Atoi(c.DefaultQuery("page", "1"))
+	if err != nil || page < 1 {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "limit must be an integer"})
+		return
+	}
+
+	limit := 20
+	offset := (page - 1) * 20
+
+	posts, err := tc.tweetService.List(c.Request.Context(), int32(limit+1), int32(offset))
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "internal server error"})
+		return
+	}
+
+	has_next := len(posts) > limit
+
+	if has_next {
+		posts = posts[:limit]
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"data": posts,
+		"meta": gin.H{
+			"page":     page,
+			"has_next": has_next,
+		},
+	})
+	return
+}
 
 func GetTweet(c *gin.Context) {}
 

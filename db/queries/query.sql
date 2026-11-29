@@ -22,3 +22,9 @@ WHERE email = $1;
 -- name: CreatePost :exec
 INSERT INTO posts (content, user_id) VALUES ($1, $2);
 
+-- name: ListPosts :many
+SELECT id, content, user_id, created_at
+FROM posts
+ORDER BY id
+LIMIT $1
+OFFSET $2;
