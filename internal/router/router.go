@@ -38,7 +38,7 @@ func Setup(ac *controller.AuthController, tc *controller.TweetController) *gin.E
 	router.GET("/activate", ac.Activate)
 	router.POST("/login", ac.Login)
 	router.POST("/post", tc.POST)
-	router.POST("/posts", tc.List)
+	router.GET("/posts", tc.List)
 
 	return router
 }
