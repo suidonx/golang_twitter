@@ -28,3 +28,8 @@ FROM posts
 ORDER BY id
 LIMIT $1
 OFFSET $2;
+
+-- name: GetPostByID :one
+SELECT *
+FROM posts
+WHERE id = $1;

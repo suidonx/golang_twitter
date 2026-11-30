@@ -79,6 +79,25 @@ func (q *Queries) FindEmailActivationByTokenHash(ctx context.Context, tokenHash 
 	return i, err
 }
 
+const getPostByID = `-- name: GetPostByID :one
+SELECT id, content, user_id, created_at, updated_at
+FROM posts
+WHERE id = $1
+`
+
+func (q *Queries) GetPostByID(ctx context.Context, id uuid.UUID) (Post, error) {
+	row := q.db.QueryRowContext(ctx, getPostByID, id)
+	var i Post
+	err := row.Scan(
+		&i.ID,
+		&i.Content,
+		&i.UserID,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const getUserByEmail = `-- name: GetUserByEmail :one
 SELECT id, password_hash, email_verified_at
 FROM users

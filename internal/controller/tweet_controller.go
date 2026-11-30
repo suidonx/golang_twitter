@@ -78,7 +78,25 @@ func (tc *TweetController) List(c *gin.Context) {
 	return
 }
 
-func GetTweet(c *gin.Context) {}
+func (tc *TweetController) Show(c *gin.Context) {
+	postID, err := uuid.Parse(c.Param("postID"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid post ID"})
+		return
+	}
+
+	post, err := tc.tweetService.Show(c.Request.Context(), postID)
+	if err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "page not found"})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"data": post,
+	})
+	return
+
+}
 
 func LikeTweet(c *gin.Context) {}
 
