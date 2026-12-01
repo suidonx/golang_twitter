@@ -11,6 +11,14 @@ import (
 	"github.com/google/uuid"
 )
 
+type Like struct {
+	ID        uuid.UUID
+	UserID    uuid.UUID
+	PostsID   uuid.UUID
+	CreatedAt time.Time
+	UpdatedAt time.Time
+}
+
 type Post struct {
 	ID        uuid.UUID
 	Content   string
