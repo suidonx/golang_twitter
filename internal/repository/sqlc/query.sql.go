@@ -117,6 +117,20 @@ func (q *Queries) GetUserByEmail(ctx context.Context, email string) (GetUserByEm
 	return i, err
 }
 
+const likePost = `-- name: LikePost :exec
+INSERT INTO likes (user_id, post_id) VALUES ($1, $2)
+`
+
+type LikePostParams struct {
+	UserID uuid.UUID
+	PostID uuid.UUID
+}
+
+func (q *Queries) LikePost(ctx context.Context, arg LikePostParams) error {
+	_, err := q.db.ExecContext(ctx, likePost, arg.UserID, arg.PostID)
+	return err
+}
+
 const listPosts = `-- name: ListPosts :many
 SELECT id, content, user_id, created_at
 FROM posts

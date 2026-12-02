@@ -33,3 +33,6 @@ OFFSET $2;
 SELECT *
 FROM posts
 WHERE id = $1;
+
+-- name: LikePost :exec
+INSERT INTO likes (user_id, post_id) VALUES ($1, $2);

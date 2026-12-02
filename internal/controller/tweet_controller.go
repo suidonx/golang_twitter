@@ -98,7 +98,30 @@ func (tc *TweetController) Show(c *gin.Context) {
 
 }
 
-func LikeTweet(c *gin.Context) {}
+func (tc *TweetController) Like(c *gin.Context) {
+	postID, err := uuid.Parse(c.Param("postID"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid post ID"})
+		return
+	}
+
+	session := sessions.Default(c)
+
+	userID, ok := session.Get("user_id").(uuid.UUID)
+	if !ok {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "not logged in"})
+		return
+	}
+
+	err = tc.tweetService.Like(c.Request.Context(), userID, postID)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "server error"})
+	}
+
+	c.JSON(http.StatusCreated, gin.H{"message": "post liked"})
+	return
+
+}
 
 func Retweet(c *gin.Context) {}
 

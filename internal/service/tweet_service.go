@@ -49,3 +49,13 @@ func (ts *TweetService) Show(ctx context.Context, postID uuid.UUID) (repository.
 
 	return post, nil
 }
+
+func (ts *TweetService) Like(ctx context.Context, userID, postID uuid.UUID) error {
+	var likePostParam repository.LikePostParams
+	err := ts.queries.LikePost(ctx, likePostParam)
+	if err != nil {
+		return err
+	}
+
+	return nil
+}
