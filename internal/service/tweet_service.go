@@ -59,3 +59,6 @@ func (ts *TweetService) Like(ctx context.Context, userID, postID uuid.UUID) erro
 
 	return nil
 }
+
+func (ts *TweetService) Unlike(ctx context.Context, userID, postID uuid.UUID) error {
+}

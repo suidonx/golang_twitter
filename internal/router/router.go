@@ -41,6 +41,7 @@ func Setup(ac *controller.AuthController, tc *controller.TweetController) *gin.E
 	router.GET("/posts", tc.List)
 	router.GET("/posts/:postID", tc.Show)
 	router.PUT("/posts/:postID/like/", tc.Like)
+	router.DELETE("/posts/:postID/like/", tc.Unlike)
 
 	return router
 }
