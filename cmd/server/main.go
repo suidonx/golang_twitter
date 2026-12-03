@@ -48,7 +48,9 @@ func main() {
 	authController := controller.NewAuthController(authService)
 	tweetService := service.NewTweetService(queries, db)
 	tweetController := controller.NewTweetController(tweetService)
-	r := router.Setup(authController, tweetController)
+	userService := service.NewUserService(queries, db)
+	userController := controller.NewUsertController(userService)
+	r := router.Setup(authController, tweetController, userController)
 
 	r.Run(":8080")
 }

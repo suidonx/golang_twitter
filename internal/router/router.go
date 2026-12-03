@@ -12,7 +12,7 @@ import (
 	"github.com/suidonx/golang_twitter/internal/controller"
 )
 
-func Setup(ac *controller.AuthController, tc *controller.TweetController) *gin.Engine {
+func Setup(ac *controller.AuthController, tc *controller.TweetController, uc *controller.UserController) *gin.Engine {
 	router := gin.Default()
 
 	sessionSecret := os.Getenv("SESSION_SECRET")
@@ -40,6 +40,7 @@ func Setup(ac *controller.AuthController, tc *controller.TweetController) *gin.E
 	router.POST("/post", tc.POST)
 	router.GET("/posts", tc.List)
 	router.GET("/posts/:postID", tc.Show)
+	router.GET("/users/", uc.Show)
 	router.PUT("/posts/:postID/like/", tc.Like)
 	router.DELETE("/posts/:postID/like/", tc.Unlike)
 
