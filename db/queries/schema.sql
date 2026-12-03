@@ -24,7 +24,6 @@ CREATE TABLE posts (
 );
 
 CREATE TABLE likes (
-  id         uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id    uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   post_id   uuid NOT NULL REFERENCES posts(id) ON DELETE CASCADE,
   created_at timestamptz NOT NULL DEFAULT now(),

@@ -1,6 +1,7 @@
 package controller
 
 import (
+	"log/slog"
 	"net/http"
 	"strconv"
 
@@ -113,13 +114,17 @@ func (tc *TweetController) Like(c *gin.Context) {
 		return
 	}
 
-	err = tc.tweetService.Like(c.Request.Context(), userID, postID)
+	created, err := tc.tweetService.Like(c.Request.Context(), userID, postID)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "server error"})
 		return
 	}
 
-	c.JSON(http.StatusCreated, gin.H{"message": "post liked"})
+	if created {
+		c.JSON(http.StatusCreated, gin.H{"message": "post liked"})
+	} else {
+		c.Status(http.StatusNoContent)
+	}
 	return
 }
 
@@ -141,6 +146,7 @@ func (tc *TweetController) Unlike(c *gin.Context) {
 	err = tc.tweetService.Unlike(c.Request.Context(), userID, postID)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "server error"})
+		slog.Error(err.Error())
 		return
 	}
 

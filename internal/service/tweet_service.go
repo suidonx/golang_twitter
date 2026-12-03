@@ -50,15 +50,28 @@ func (ts *TweetService) Show(ctx context.Context, postID uuid.UUID) (repository.
 	return post, nil
 }
 
-func (ts *TweetService) Like(ctx context.Context, userID, postID uuid.UUID) error {
-	var likePostParam repository.LikePostParams
-	err := ts.queries.LikePost(ctx, likePostParam)
+func (ts *TweetService) Like(ctx context.Context, userID, postID uuid.UUID) (bool, error) {
+	likePostParam := repository.LikePostParams{
+		UserID: userID,
+		PostID: postID,
+	}
+	rowsAffected, err := ts.queries.LikePost(ctx, likePostParam)
+	if err != nil {
+		return false, err
+	}
+
+	return rowsAffected > 0, nil
+}
+
+func (ts *TweetService) Unlike(ctx context.Context, userID, postID uuid.UUID) error {
+	unlikePostParam := repository.UnlikePostParams{
+		UserID: userID,
+		PostID: postID,
+	}
+	err := ts.queries.UnlikePost(ctx, unlikePostParam)
 	if err != nil {
 		return err
 	}
 
 	return nil
-}
-
-func (ts *TweetService) Unlike(ctx context.Context, userID, postID uuid.UUID) error {
 }

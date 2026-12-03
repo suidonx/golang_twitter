@@ -34,8 +34,11 @@ SELECT *
 FROM posts
 WHERE id = $1;
 
--- name: LikePost :exec
-INSERT INTO likes (user_id, post_id) VALUES ($1, $2);
+-- name: LikePost :execrows
+INSERT INTO likes (user_id, post_id)
+VALUES ($1, $2)
+ON CONFLICT (user_id, post_id) DO NOTHING;
+
 
 -- name: UnlikePost :exec
 DELETE FROM likes

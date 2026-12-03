@@ -12,7 +12,6 @@ import (
 )
 
 type Like struct {
-	ID        uuid.UUID
 	UserID    uuid.UUID
 	PostID    uuid.UUID
 	CreatedAt time.Time

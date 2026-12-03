@@ -117,8 +117,10 @@ func (q *Queries) GetUserByEmail(ctx context.Context, email string) (GetUserByEm
 	return i, err
 }
 
-const likePost = `-- name: LikePost :exec
-INSERT INTO likes (user_id, post_id) VALUES ($1, $2)
+const likePost = `-- name: LikePost :execrows
+INSERT INTO likes (user_id, post_id)
+VALUES ($1, $2)
+ON CONFLICT (user_id, post_id) DO NOTHING
 `
 
 type LikePostParams struct {
@@ -126,9 +128,12 @@ type LikePostParams struct {
 	PostID uuid.UUID
 }
 
-func (q *Queries) LikePost(ctx context.Context, arg LikePostParams) error {
-	_, err := q.db.ExecContext(ctx, likePost, arg.UserID, arg.PostID)
-	return err
+func (q *Queries) LikePost(ctx context.Context, arg LikePostParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, likePost, arg.UserID, arg.PostID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
 }
 
 const listPosts = `-- name: ListPosts :many
@@ -187,5 +192,20 @@ WHERE id = $1
 
 func (q *Queries) MarkEmailAsVerified(ctx context.Context, id uuid.UUID) error {
 	_, err := q.db.ExecContext(ctx, markEmailAsVerified, id)
+	return err
+}
+
+const unlikePost = `-- name: UnlikePost :exec
+DELETE FROM likes
+WHERE user_id = $1 AND post_id = $2
+`
+
+type UnlikePostParams struct {
+	UserID uuid.UUID
+	PostID uuid.UUID
+}
+
+func (q *Queries) UnlikePost(ctx context.Context, arg UnlikePostParams) error {
+	_, err := q.db.ExecContext(ctx, unlikePost, arg.UserID, arg.PostID)
 	return err
 }
