@@ -43,3 +43,8 @@ ON CONFLICT (user_id, post_id) DO NOTHING;
 -- name: UnlikePost :exec
 DELETE FROM likes
 WHERE user_id = $1 AND post_id = $2;
+
+-- name: GetUser :one
+SELECT *
+FROM users
+WHERE id = $1;
