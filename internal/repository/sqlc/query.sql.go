@@ -80,20 +80,32 @@ func (q *Queries) FindEmailActivationByTokenHash(ctx context.Context, tokenHash 
 }
 
 const getPostByID = `-- name: GetPostByID :one
-SELECT id, content, user_id, created_at, updated_at
+SELECT posts.id, posts.content, posts.user_id, posts.created_at, posts.updated_at, COUNT(likes.post_id) AS like_count
 FROM posts
+LEFT JOIN likes ON posts.id = likes.post_id
 WHERE id = $1
+GROUP BY posts.id
 `
 
-func (q *Queries) GetPostByID(ctx context.Context, id uuid.UUID) (Post, error) {
+type GetPostByIDRow struct {
+	ID        uuid.UUID
+	Content   string
+	UserID    uuid.UUID
+	CreatedAt time.Time
+	UpdatedAt time.Time
+	LikeCount int64
+}
+
+func (q *Queries) GetPostByID(ctx context.Context, id uuid.UUID) (GetPostByIDRow, error) {
 	row := q.db.QueryRowContext(ctx, getPostByID, id)
-	var i Post
+	var i GetPostByIDRow
 	err := row.Scan(
 		&i.ID,
 		&i.Content,
 		&i.UserID,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.LikeCount,
 	)
 	return i, err
 }
@@ -157,8 +169,10 @@ func (q *Queries) LikePost(ctx context.Context, arg LikePostParams) (int64, erro
 }
 
 const listPosts = `-- name: ListPosts :many
-SELECT id, content, user_id, created_at
+SELECT posts.id, posts.content, posts.user_id, posts.created_at, posts.updated_at, COUNT(likes.post_id) AS like_count
 FROM posts
+LEFT JOIN likes ON posts.id = likes.post_id
+GROUP BY posts.id
 ORDER BY id
 LIMIT $1
 OFFSET $2
@@ -174,6 +188,8 @@ type ListPostsRow struct {
 	Content   string
 	UserID    uuid.UUID
 	CreatedAt time.Time
+	UpdatedAt time.Time
+	LikeCount int64
 }
 
 func (q *Queries) ListPosts(ctx context.Context, arg ListPostsParams) ([]ListPostsRow, error) {
@@ -190,6 +206,8 @@ func (q *Queries) ListPosts(ctx context.Context, arg ListPostsParams) ([]ListPos
 			&i.Content,
 			&i.UserID,
 			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.LikeCount,
 		); err != nil {
 			return nil, err
 		}

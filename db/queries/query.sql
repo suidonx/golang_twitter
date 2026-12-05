@@ -23,16 +23,20 @@ WHERE email = $1;
 INSERT INTO posts (content, user_id) VALUES ($1, $2);
 
 -- name: ListPosts :many
-SELECT id, content, user_id, created_at
+SELECT posts.*, COUNT(likes.post_id) AS like_count
 FROM posts
+LEFT JOIN likes ON posts.id = likes.post_id
+GROUP BY posts.id
 ORDER BY id
 LIMIT $1
 OFFSET $2;
 
 -- name: GetPostByID :one
-SELECT *
+SELECT posts.*, COUNT(likes.post_id) AS like_count
 FROM posts
-WHERE id = $1;
+LEFT JOIN likes ON posts.id = likes.post_id
+WHERE id = $1
+GROUP BY posts.id;
 
 -- name: LikePost :execrows
 INSERT INTO likes (user_id, post_id)

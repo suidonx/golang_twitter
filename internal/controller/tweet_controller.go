@@ -1,6 +1,8 @@
 package controller
 
 import (
+	"database/sql"
+	"errors"
 	"log/slog"
 	"net/http"
 	"strconv"
@@ -88,8 +90,13 @@ func (tc *TweetController) Show(c *gin.Context) {
 
 	post, err := tc.tweetService.Show(c.Request.Context(), postID)
 	if err != nil {
-		c.JSON(http.StatusNotFound, gin.H{"error": "page not found"})
+		if errors.Is(err, sql.ErrNoRows) {
+			c.JSON(http.StatusNotFound, gin.H{"error": "page not found"})
+			return
+		}
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "internal server error"})
 		return
+
 	}
 
 	c.JSON(http.StatusOK, gin.H{

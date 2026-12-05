@@ -41,10 +41,10 @@ func (ts *TweetService) List(ctx context.Context, limit, offset int32) ([]reposi
 	return posts, nil
 }
 
-func (ts *TweetService) Show(ctx context.Context, postID uuid.UUID) (repository.Post, error) {
+func (ts *TweetService) Show(ctx context.Context, postID uuid.UUID) (repository.GetPostByIDRow, error) {
 	post, err := ts.queries.GetPostByID(ctx, postID)
 	if err != nil {
-		return repository.Post{}, err
+		return repository.GetPostByIDRow{}, err
 	}
 
 	return post, nil
