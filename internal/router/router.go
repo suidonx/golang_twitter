@@ -34,15 +34,21 @@ func Setup(ac *controller.AuthController, tc *controller.TweetController, uc *co
 	router.Use(sessions.Sessions("session_id", store)) // Cookie名がsession_id
 
 	router.GET("/health_check", controller.HealthCheck)
-	router.POST("/signup", ac.SignUp)
 	router.GET("/activate", ac.Activate)
+
+	router.POST("/signup", ac.SignUp)
 	router.POST("/login", ac.Login)
-	router.POST("/post", tc.POST)
+
 	router.GET("/posts", tc.List)
 	router.GET("/posts/:postID", tc.Show)
-	router.GET("/users/:userID", uc.Show)
+	router.POST("/post", tc.POST)
 	router.PUT("/posts/:postID/like/", tc.Like)
 	router.DELETE("/posts/:postID/like/", tc.Unlike)
+	router.PUT("/posts/:postID/retweet/", tc.Retweet)
+	router.DELETE("/posts/:postID/retweet/", tc.Unretweet)
+
+	router.GET("/users/:userID", uc.Show)
+	router.GET("/users/:userID/retweets/", uc.ListRetweet)
 
 	return router
 }

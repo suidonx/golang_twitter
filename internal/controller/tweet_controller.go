@@ -161,7 +161,59 @@ func (tc *TweetController) Unlike(c *gin.Context) {
 	return
 }
 
-func Retweet(c *gin.Context) {}
+func (tc *TweetController) Retweet(c *gin.Context) {
+	postID, err := uuid.Parse(c.Param("postID"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid post ID"})
+		return
+	}
+
+	session := sessions.Default(c)
+
+	userID, ok := session.Get("user_id").(uuid.UUID)
+	if !ok {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "not logged in"})
+		return
+	}
+
+	created, err := tc.tweetService.Retweet(c.Request.Context(), userID, postID)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "server error"})
+		return
+	}
+
+	if created {
+		c.JSON(http.StatusCreated, gin.H{"message": "post retweeted"})
+	} else {
+		c.Status(http.StatusNoContent)
+	}
+	return
+}
+func (tc *TweetController) Unretweet(c *gin.Context) {
+	postID, err := uuid.Parse(c.Param("postID"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid post ID"})
+		return
+	}
+
+	session := sessions.Default(c)
+
+	userID, ok := session.Get("user_id").(uuid.UUID)
+	if !ok {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "not logged in"})
+		return
+	}
+
+	err = tc.tweetService.Unretweet(c.Request.Context(), userID, postID)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "server error"})
+		slog.Error(err.Error())
+		return
+	}
+
+	c.Status(http.StatusNoContent)
+	return
+}
 
 func FollowUser(c *gin.Context) {}
 

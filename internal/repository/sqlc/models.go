@@ -25,6 +25,12 @@ type Post struct {
 	UpdatedAt time.Time
 }
 
+type Retweet struct {
+	UserID    uuid.UUID
+	PostID    uuid.UUID
+	CreatedAt time.Time
+}
+
 type User struct {
 	ID              uuid.UUID
 	Email           string

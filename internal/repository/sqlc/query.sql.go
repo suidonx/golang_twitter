@@ -222,6 +222,51 @@ func (q *Queries) ListPosts(ctx context.Context, arg ListPostsParams) ([]ListPos
 	return items, nil
 }
 
+const listRetweet = `-- name: ListRetweet :many
+SELECT posts.id, posts.content, posts.user_id, posts.created_at, posts.updated_at
+FROM retweets
+INNER JOIN posts ON retweets.post_id = posts.id
+WHERE retweets.user_id = $1
+ORDER BY retweets.created_at DESC
+LIMIT $2
+OFFSET $3
+`
+
+type ListRetweetParams struct {
+	UserID uuid.UUID
+	Limit  int32
+	Offset int32
+}
+
+func (q *Queries) ListRetweet(ctx context.Context, arg ListRetweetParams) ([]Post, error) {
+	rows, err := q.db.QueryContext(ctx, listRetweet, arg.UserID, arg.Limit, arg.Offset)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Post
+	for rows.Next() {
+		var i Post
+		if err := rows.Scan(
+			&i.ID,
+			&i.Content,
+			&i.UserID,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const markEmailAsVerified = `-- name: MarkEmailAsVerified :exec
 UPDATE users
 SET email_verified_at = NOW()
@@ -231,6 +276,25 @@ WHERE id = $1
 func (q *Queries) MarkEmailAsVerified(ctx context.Context, id uuid.UUID) error {
 	_, err := q.db.ExecContext(ctx, markEmailAsVerified, id)
 	return err
+}
+
+const retweetPost = `-- name: RetweetPost :execrows
+INSERT INTO retweets (user_id, post_id)
+VALUES ($1, $2)
+ON CONFLICT (user_id, post_id) DO NOTHING
+`
+
+type RetweetPostParams struct {
+	UserID uuid.UUID
+	PostID uuid.UUID
+}
+
+func (q *Queries) RetweetPost(ctx context.Context, arg RetweetPostParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, retweetPost, arg.UserID, arg.PostID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
 }
 
 const unlikePost = `-- name: UnlikePost :exec
@@ -245,5 +309,20 @@ type UnlikePostParams struct {
 
 func (q *Queries) UnlikePost(ctx context.Context, arg UnlikePostParams) error {
 	_, err := q.db.ExecContext(ctx, unlikePost, arg.UserID, arg.PostID)
+	return err
+}
+
+const unretweetPost = `-- name: UnretweetPost :exec
+DELETE FROM retweets
+WHERE user_id = $1 AND post_id = $2
+`
+
+type UnretweetPostParams struct {
+	UserID uuid.UUID
+	PostID uuid.UUID
+}
+
+func (q *Queries) UnretweetPost(ctx context.Context, arg UnretweetPostParams) error {
+	_, err := q.db.ExecContext(ctx, unretweetPost, arg.UserID, arg.PostID)
 	return err
 }

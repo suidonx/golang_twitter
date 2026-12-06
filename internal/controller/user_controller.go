@@ -3,6 +3,7 @@ package controller
 import (
 	"log/slog"
 	"net/http"
+	"strconv"
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
@@ -31,5 +32,43 @@ func (uc *UserController) Show(c *gin.Context) {
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"data": user})
+	return
+}
+
+func (uc *UserController) ListRetweet(c *gin.Context) {
+	page, err := strconv.Atoi(c.DefaultQuery("page", "1"))
+	if err != nil || page < 1 {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "limit must be an integer"})
+		return
+	}
+
+	limit := 20
+	offset := (page - 1) * 20
+
+	userID, err := uuid.Parse(c.Param("userID"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid userID"})
+		return
+	}
+
+	retweets, err := uc.userService.ListRetweet(c.Request.Context(), userID, int32(limit+1), int32(offset))
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "internal server error"})
+		return
+	}
+
+	has_next := len(retweets) > limit
+
+	if has_next {
+		retweets = retweets[:limit]
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"data": retweets,
+		"meta": gin.H{
+			"page":     page,
+			"has_next": has_next,
+		},
+	})
 	return
 }

@@ -75,3 +75,29 @@ func (ts *TweetService) Unlike(ctx context.Context, userID, postID uuid.UUID) er
 
 	return nil
 }
+
+func (ts *TweetService) Retweet(ctx context.Context, userID, postID uuid.UUID) (bool, error) {
+	retweetPostParam := repository.RetweetPostParams{
+		UserID: userID,
+		PostID: postID,
+	}
+	rowsAffected, err := ts.queries.RetweetPost(ctx, retweetPostParam)
+	if err != nil {
+		return false, err
+	}
+
+	return rowsAffected > 0, nil
+}
+
+func (ts *TweetService) Unretweet(ctx context.Context, userID, postID uuid.UUID) error {
+	unretweetPostParam := repository.UnretweetPostParams{
+		UserID: userID,
+		PostID: postID,
+	}
+	err := ts.queries.UnretweetPost(ctx, unretweetPostParam)
+	if err != nil {
+		return err
+	}
+
+	return nil
+}

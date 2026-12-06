@@ -52,3 +52,21 @@ WHERE user_id = $1 AND post_id = $2;
 SELECT *
 FROM users
 WHERE id = $1;
+
+-- name: RetweetPost :execrows
+INSERT INTO retweets (user_id, post_id)
+VALUES ($1, $2)
+ON CONFLICT (user_id, post_id) DO NOTHING;
+
+-- name: UnretweetPost :exec
+DELETE FROM retweets
+WHERE user_id = $1 AND post_id = $2;
+
+-- name: ListRetweet :many
+SELECT posts.*
+FROM retweets
+INNER JOIN posts ON retweets.post_id = posts.id
+WHERE retweets.user_id = $1
+ORDER BY retweets.created_at DESC
+LIMIT $2
+OFFSET $3;

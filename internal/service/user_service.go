@@ -24,3 +24,12 @@ func (us *UserService) Show(ctx context.Context, userID uuid.UUID) (repository.U
 	}
 	return user, nil
 }
+
+func (us *UserService) ListRetweet(ctx context.Context, userID uuid.UUID, limit, offset int32) ([]repository.Post, error) {
+	listRetweetParam := repository.ListRetweetParams{UserID: userID, Limit: limit, Offset: offset}
+	retweets, err := us.queries.ListRetweet(ctx, listRetweetParam)
+	if err != nil {
+		return nil, err
+	}
+	return retweets, nil
+}
