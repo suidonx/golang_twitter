@@ -80,20 +80,22 @@ func (q *Queries) FindEmailActivationByTokenHash(ctx context.Context, tokenHash 
 }
 
 const getPostByID = `-- name: GetPostByID :one
-SELECT posts.id, posts.content, posts.user_id, posts.created_at, posts.updated_at, COUNT(likes.post_id) AS like_count
+SELECT posts.id, posts.content, posts.user_id, posts.created_at, posts.updated_at, COUNT(DISTINCT likes.post_id) AS like_count, COUNT(DISTINCT retweets.post_id) AS retweet_count
 FROM posts
 LEFT JOIN likes ON posts.id = likes.post_id
+LEFT JOIN retweets ON posts.id = retweets.post_id
 WHERE id = $1
 GROUP BY posts.id
 `
 
 type GetPostByIDRow struct {
-	ID        uuid.UUID
-	Content   string
-	UserID    uuid.UUID
-	CreatedAt time.Time
-	UpdatedAt time.Time
-	LikeCount int64
+	ID           uuid.UUID
+	Content      string
+	UserID       uuid.UUID
+	CreatedAt    time.Time
+	UpdatedAt    time.Time
+	LikeCount    int64
+	RetweetCount int64
 }
 
 func (q *Queries) GetPostByID(ctx context.Context, id uuid.UUID) (GetPostByIDRow, error) {
@@ -106,6 +108,7 @@ func (q *Queries) GetPostByID(ctx context.Context, id uuid.UUID) (GetPostByIDRow
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.LikeCount,
+		&i.RetweetCount,
 	)
 	return i, err
 }
@@ -169,9 +172,10 @@ func (q *Queries) LikePost(ctx context.Context, arg LikePostParams) (int64, erro
 }
 
 const listPosts = `-- name: ListPosts :many
-SELECT posts.id, posts.content, posts.user_id, posts.created_at, posts.updated_at, COUNT(likes.post_id) AS like_count
+SELECT posts.id, posts.content, posts.user_id, posts.created_at, posts.updated_at, COUNT(DISTINCT likes.post_id) AS like_count, COUNT(DISTINCT retweets.post_id) AS retweet_count
 FROM posts
 LEFT JOIN likes ON posts.id = likes.post_id
+LEFT JOIN retweets ON posts.id = retweets.post_id
 GROUP BY posts.id
 ORDER BY id
 LIMIT $1
@@ -184,12 +188,13 @@ type ListPostsParams struct {
 }
 
 type ListPostsRow struct {
-	ID        uuid.UUID
-	Content   string
-	UserID    uuid.UUID
-	CreatedAt time.Time
-	UpdatedAt time.Time
-	LikeCount int64
+	ID           uuid.UUID
+	Content      string
+	UserID       uuid.UUID
+	CreatedAt    time.Time
+	UpdatedAt    time.Time
+	LikeCount    int64
+	RetweetCount int64
 }
 
 func (q *Queries) ListPosts(ctx context.Context, arg ListPostsParams) ([]ListPostsRow, error) {
@@ -208,6 +213,7 @@ func (q *Queries) ListPosts(ctx context.Context, arg ListPostsParams) ([]ListPos
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.LikeCount,
+			&i.RetweetCount,
 		); err != nil {
 			return nil, err
 		}

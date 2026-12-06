@@ -23,18 +23,20 @@ WHERE email = $1;
 INSERT INTO posts (content, user_id) VALUES ($1, $2);
 
 -- name: ListPosts :many
-SELECT posts.*, COUNT(likes.post_id) AS like_count
+SELECT posts.*, COUNT(DISTINCT likes.post_id) AS like_count, COUNT(DISTINCT retweets.post_id) AS retweet_count
 FROM posts
 LEFT JOIN likes ON posts.id = likes.post_id
+LEFT JOIN retweets ON posts.id = retweets.post_id
 GROUP BY posts.id
 ORDER BY id
 LIMIT $1
 OFFSET $2;
 
 -- name: GetPostByID :one
-SELECT posts.*, COUNT(likes.post_id) AS like_count
+SELECT posts.*, COUNT(DISTINCT likes.post_id) AS like_count, COUNT(DISTINCT retweets.post_id) AS retweet_count
 FROM posts
 LEFT JOIN likes ON posts.id = likes.post_id
+LEFT JOIN retweets ON posts.id = retweets.post_id
 WHERE id = $1
 GROUP BY posts.id;
 
