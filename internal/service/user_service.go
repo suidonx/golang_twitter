@@ -33,3 +33,21 @@ func (us *UserService) ListRetweet(ctx context.Context, userID uuid.UUID, limit,
 	}
 	return retweets, nil
 }
+
+func (us *UserService) FollowUser(ctx context.Context, followerID uuid.UUID, followeeID uuid.UUID) (bool, error) {
+	followUserParams := repository.FollowUserParams{FollowerID: followerID, FolloweeID: followeeID}
+	rowsAffected, err := us.queries.FollowUser(ctx, followUserParams)
+	if err != nil {
+		return false, err
+	}
+	return rowsAffected > 0, nil
+}
+
+func (us *UserService) UnfollowUser(ctx context.Context, followerID uuid.UUID, followeeID uuid.UUID) error {
+	unfollowUserParams := repository.UnfollowUserParams{FollowerID: followerID, FolloweeID: followeeID}
+	err := us.queries.UnfollowUser(ctx, unfollowUserParams)
+	if err != nil {
+		return err
+	}
+	return nil
+}

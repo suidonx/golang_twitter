@@ -11,6 +11,12 @@ import (
 	"github.com/google/uuid"
 )
 
+type Follow struct {
+	FollowerID uuid.UUID
+	FolloweeID uuid.UUID
+	CreatedAt  time.Time
+}
+
 type Like struct {
 	UserID    uuid.UUID
 	PostID    uuid.UUID

@@ -72,3 +72,12 @@ WHERE retweets.user_id = $1
 ORDER BY retweets.created_at DESC
 LIMIT $2
 OFFSET $3;
+
+-- name: FollowUser :execrows
+INSERT INTO follows (follower_id, followee_id)
+VALUES ($1, $2)
+ON CONFLICT (follower_id, followee_id) DO NOTHING;
+
+-- name: UnfollowUser :exec
+DELETE FROM follows
+WHERE follower_id = $1 AND followee_id = $2;

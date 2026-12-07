@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"strconv"
 
+	"github.com/gin-contrib/sessions"
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 	"github.com/suidonx/golang_twitter/internal/service"
@@ -70,5 +71,56 @@ func (uc *UserController) ListRetweet(c *gin.Context) {
 			"has_next": has_next,
 		},
 	})
+	return
+}
+
+func (uc *UserController) FollowUser(c *gin.Context) {
+	followeeID, err := uuid.Parse(c.Param("userID"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid userID"})
+		return
+	}
+
+	session := sessions.Default(c)
+
+	followerID, ok := session.Get("user_id").(uuid.UUID)
+	if !ok {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "not logged in"})
+		return
+	}
+
+	created, err := uc.userService.FollowUser(c.Request.Context(), followerID, followeeID)
+	if !created {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "internal server error"})
+		return
+	} else {
+		c.JSON(http.StatusCreated, gin.H{"message": "followed!"})
+		return
+	}
+}
+
+func (uc *UserController) UnfollowUser(c *gin.Context) {
+	followeeID, err := uuid.Parse(c.Param("userID"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid user ID"})
+		return
+	}
+
+	session := sessions.Default(c)
+
+	followerID, ok := session.Get("user_id").(uuid.UUID)
+	if !ok {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "not logged in"})
+		return
+	}
+
+	err = uc.userService.UnfollowUser(c.Request.Context(), followerID, followeeID)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "internal server error"})
+		slog.Error(err.Error())
+		return
+	}
+
+	c.Status(http.StatusNoContent)
 	return
 }

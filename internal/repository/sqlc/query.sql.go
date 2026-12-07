@@ -79,6 +79,25 @@ func (q *Queries) FindEmailActivationByTokenHash(ctx context.Context, tokenHash 
 	return i, err
 }
 
+const followUser = `-- name: FollowUser :execrows
+INSERT INTO follows (follower_id, followee_id)
+VALUES ($1, $2)
+ON CONFLICT (follower_id, followee_id) DO NOTHING
+`
+
+type FollowUserParams struct {
+	FollowerID uuid.UUID
+	FolloweeID uuid.UUID
+}
+
+func (q *Queries) FollowUser(ctx context.Context, arg FollowUserParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, followUser, arg.FollowerID, arg.FolloweeID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
 const getPostByID = `-- name: GetPostByID :one
 SELECT posts.id, posts.content, posts.user_id, posts.created_at, posts.updated_at, COUNT(DISTINCT likes.post_id) AS like_count, COUNT(DISTINCT retweets.post_id) AS retweet_count
 FROM posts
@@ -301,6 +320,21 @@ func (q *Queries) RetweetPost(ctx context.Context, arg RetweetPostParams) (int64
 		return 0, err
 	}
 	return result.RowsAffected()
+}
+
+const unfollowUser = `-- name: UnfollowUser :exec
+DELETE FROM follows
+WHERE follower_id = $1 AND followee_id = $2
+`
+
+type UnfollowUserParams struct {
+	FollowerID uuid.UUID
+	FolloweeID uuid.UUID
+}
+
+func (q *Queries) UnfollowUser(ctx context.Context, arg UnfollowUserParams) error {
+	_, err := q.db.ExecContext(ctx, unfollowUser, arg.FollowerID, arg.FolloweeID)
+	return err
 }
 
 const unlikePost = `-- name: UnlikePost :exec

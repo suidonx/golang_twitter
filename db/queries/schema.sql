@@ -36,3 +36,10 @@ CREATE TABLE retweets (
   created_at timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (user_id, post_id)
 );
+
+CREATE TABLE follows (
+  follower_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE, 
+  followee_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (follower_id, followee_id)
+)

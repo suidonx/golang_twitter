@@ -49,6 +49,8 @@ func Setup(ac *controller.AuthController, tc *controller.TweetController, uc *co
 
 	router.GET("/users/:userID", uc.Show)
 	router.GET("/users/:userID/retweets/", uc.ListRetweet)
+	router.PUT("/users/:userID/follow/", uc.FollowUser)
+	router.DELETE("/users/:userID/follow/", uc.UnfollowUser)
 
 	return router
 }
