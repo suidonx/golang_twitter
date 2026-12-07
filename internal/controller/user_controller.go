@@ -90,11 +90,11 @@ func (uc *UserController) FollowUser(c *gin.Context) {
 	}
 
 	created, err := uc.userService.FollowUser(c.Request.Context(), followerID, followeeID)
-	if !created {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "internal server error"})
+	if created {
+		c.JSON(http.StatusCreated, gin.H{"message": "followed!"})
 		return
 	} else {
-		c.JSON(http.StatusCreated, gin.H{"message": "followed!"})
+		c.JSON(http.StatusNoContent, gin.H{"error": "internal server error"})
 		return
 	}
 }
