@@ -81,3 +81,19 @@ ON CONFLICT (follower_id, followee_id) DO NOTHING;
 -- name: UnfollowUser :exec
 DELETE FROM follows
 WHERE follower_id = $1 AND followee_id = $2;
+
+-- name: ListFollowing :many
+SELECT *
+FROM users
+WHERE id IN (SELECT followee_id FROM follows WHERE follower_id = $1)
+ORDER BY id
+LIMIT $2
+OFFSET $3;
+
+-- name: ListFollower :many
+SELECT *
+FROM users
+WHERE id IN (SELECT follower_id FROM follows WHERE followee_id = $1)
+ORDER BY id
+LIMIT $2
+OFFSET $3;

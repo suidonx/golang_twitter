@@ -124,3 +124,79 @@ func (uc *UserController) UnfollowUser(c *gin.Context) {
 	c.Status(http.StatusNoContent)
 	return
 }
+
+func (uc *UserController) ListFollowing(c *gin.Context) {
+	page, err := strconv.Atoi(c.DefaultQuery("page", "1"))
+	if err != nil || page < 1 {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "limit must be an integer"})
+		return
+	}
+
+	limit := 20
+	offset := (page - 1) * 20
+
+	followerID, err := uuid.Parse(c.Param("userID"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid userID"})
+		return
+	}
+
+	follows, err := uc.userService.ListFollowing(c.Request.Context(), followerID, int32(limit+1), int32(offset))
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "internal server error"})
+		return
+	}
+
+	has_next := len(follows) > limit
+
+	if has_next {
+		follows = follows[:limit]
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"data": follows,
+		"meta": gin.H{
+			"page":     page,
+			"has_next": has_next,
+		},
+	})
+	return
+}
+
+func (uc *UserController) ListFollower(c *gin.Context) {
+	page, err := strconv.Atoi(c.DefaultQuery("page", "1"))
+	if err != nil || page < 1 {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "limit must be an integer"})
+		return
+	}
+
+	limit := 20
+	offset := (page - 1) * 20
+
+	followeeID, err := uuid.Parse(c.Param("userID"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid userID"})
+		return
+	}
+
+	follows, err := uc.userService.ListFollower(c.Request.Context(), followeeID, int32(limit+1), int32(offset))
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "internal server error"})
+		return
+	}
+
+	has_next := len(follows) > limit
+
+	if has_next {
+		follows = follows[:limit]
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"data": follows,
+		"meta": gin.H{
+			"page":     page,
+			"has_next": has_next,
+		},
+	})
+	return
+}

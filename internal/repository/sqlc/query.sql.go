@@ -190,6 +190,96 @@ func (q *Queries) LikePost(ctx context.Context, arg LikePostParams) (int64, erro
 	return result.RowsAffected()
 }
 
+const listFollower = `-- name: ListFollower :many
+SELECT id, email, password_hash, email_verified_at, created_at, updated_at
+FROM users
+WHERE id IN (SELECT follower_id FROM follows WHERE followee_id = $1)
+ORDER BY id
+LIMIT $2
+OFFSET $3
+`
+
+type ListFollowerParams struct {
+	FolloweeID uuid.UUID
+	Limit      int32
+	Offset     int32
+}
+
+func (q *Queries) ListFollower(ctx context.Context, arg ListFollowerParams) ([]User, error) {
+	rows, err := q.db.QueryContext(ctx, listFollower, arg.FolloweeID, arg.Limit, arg.Offset)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []User
+	for rows.Next() {
+		var i User
+		if err := rows.Scan(
+			&i.ID,
+			&i.Email,
+			&i.PasswordHash,
+			&i.EmailVerifiedAt,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listFollowing = `-- name: ListFollowing :many
+SELECT id, email, password_hash, email_verified_at, created_at, updated_at
+FROM users
+WHERE id IN (SELECT followee_id FROM follows WHERE follower_id = $1)
+ORDER BY id
+LIMIT $2
+OFFSET $3
+`
+
+type ListFollowingParams struct {
+	FollowerID uuid.UUID
+	Limit      int32
+	Offset     int32
+}
+
+func (q *Queries) ListFollowing(ctx context.Context, arg ListFollowingParams) ([]User, error) {
+	rows, err := q.db.QueryContext(ctx, listFollowing, arg.FollowerID, arg.Limit, arg.Offset)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []User
+	for rows.Next() {
+		var i User
+		if err := rows.Scan(
+			&i.ID,
+			&i.Email,
+			&i.PasswordHash,
+			&i.EmailVerifiedAt,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listPosts = `-- name: ListPosts :many
 SELECT posts.id, posts.content, posts.user_id, posts.created_at, posts.updated_at, COUNT(DISTINCT likes.post_id) AS like_count, COUNT(DISTINCT retweets.post_id) AS retweet_count
 FROM posts

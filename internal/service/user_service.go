@@ -51,3 +51,21 @@ func (us *UserService) UnfollowUser(ctx context.Context, followerID uuid.UUID, f
 	}
 	return nil
 }
+
+func (us *UserService) ListFollowing(ctx context.Context, followerID uuid.UUID, limit, offset int32) ([]repository.User, error) {
+	listFollowingParams := repository.ListFollowingParams{FollowerID: followerID, Limit: limit, Offset: offset}
+	follows, err := us.queries.ListFollowing(ctx, listFollowingParams)
+	if err != nil {
+		return []repository.User{}, err
+	}
+	return follows, nil
+}
+
+func (us *UserService) ListFollower(ctx context.Context, followeeID uuid.UUID, limit, offset int32) ([]repository.User, error) {
+	listFollowerParams := repository.ListFollowerParams{FolloweeID: followeeID, Limit: limit, Offset: offset}
+	follows, err := us.queries.ListFollower(ctx, listFollowerParams)
+	if err != nil {
+		return []repository.User{}, err
+	}
+	return follows, nil
+}
