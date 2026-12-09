@@ -215,6 +215,77 @@ func (tc *TweetController) Unretweet(c *gin.Context) {
 	return
 }
 
-func FollowUser(c *gin.Context) {}
+func (tc *TweetController) BookmarkTweet(c *gin.Context) {
+	postID, err := uuid.Parse(c.Param("postID"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid post ID"})
+		return
+	}
 
-func BookmarkTweet(c *gin.Context) {}
+	session := sessions.Default(c)
+
+	userID, ok := session.Get("user_id").(uuid.UUID)
+	if !ok {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "not logged in"})
+		return
+	}
+
+	created, err := tc.tweetService.Bookmark(c.Request.Context(), userID, postID)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "server error"})
+		return
+	}
+
+	if created {
+		c.JSON(http.StatusCreated, gin.H{"message": "post bookmarked"})
+	} else {
+		c.Status(http.StatusNoContent)
+	}
+	return
+}
+
+func (tc *TweetController) UnbookmarkTweet(c *gin.Context) {
+	postID, err := uuid.Parse(c.Param("postID"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid post ID"})
+		return
+	}
+
+	session := sessions.Default(c)
+
+	userID, ok := session.Get("user_id").(uuid.UUID)
+	if !ok {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "not logged in"})
+		return
+	}
+
+	err = tc.tweetService.Unbookmark(c.Request.Context(), userID, postID)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "server error"})
+		slog.Error(err.Error())
+		return
+	}
+
+	c.Status(http.StatusNoContent)
+	return
+}
+
+func (tc *TweetController) ListBookmarks(c *gin.Context) {
+	session := sessions.Default(c)
+
+	userID, ok := session.Get("user_id").(uuid.UUID)
+	if !ok {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "not logged in"})
+		return
+	}
+
+	posts, err := tc.tweetService.ListBookmarks(c.Request.Context(), userID)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "server error"})
+		slog.Error(err.Error())
+		return
+	}
+
+	c.JSON(http.StatusOK, posts)
+	return
+}

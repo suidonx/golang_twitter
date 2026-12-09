@@ -13,6 +13,25 @@ import (
 	"github.com/google/uuid"
 )
 
+const bookmarkTweet = `-- name: BookmarkTweet :execrows
+INSERT INTO bookmarks (user_id, post_id)
+VALUES ($1, $2)
+ON CONFLICT (user_id, post_id) DO NOTHING
+`
+
+type BookmarkTweetParams struct {
+	UserID uuid.UUID
+	PostID uuid.UUID
+}
+
+func (q *Queries) BookmarkTweet(ctx context.Context, arg BookmarkTweetParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, bookmarkTweet, arg.UserID, arg.PostID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
 const createPost = `-- name: CreatePost :exec
 INSERT INTO posts (content, user_id) VALUES ($1, $2)
 `
@@ -188,6 +207,42 @@ func (q *Queries) LikePost(ctx context.Context, arg LikePostParams) (int64, erro
 		return 0, err
 	}
 	return result.RowsAffected()
+}
+
+const listBookmarks = `-- name: ListBookmarks :many
+SELECT posts.id, posts.content, posts.user_id, posts.created_at, posts.updated_at
+FROM posts
+LEFT JOIN bookmarks ON bookmarks.post_id = posts.id
+WHERE $1 = bookmarks.user_id
+`
+
+func (q *Queries) ListBookmarks(ctx context.Context, userID uuid.UUID) ([]Post, error) {
+	rows, err := q.db.QueryContext(ctx, listBookmarks, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Post
+	for rows.Next() {
+		var i Post
+		if err := rows.Scan(
+			&i.ID,
+			&i.Content,
+			&i.UserID,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const listFollower = `-- name: ListFollower :many
@@ -410,6 +465,21 @@ func (q *Queries) RetweetPost(ctx context.Context, arg RetweetPostParams) (int64
 		return 0, err
 	}
 	return result.RowsAffected()
+}
+
+const unbookmarkTweet = `-- name: UnbookmarkTweet :exec
+DELETE FROM bookmarks
+WHERE user_id = $1 AND post_id = $2
+`
+
+type UnbookmarkTweetParams struct {
+	UserID uuid.UUID
+	PostID uuid.UUID
+}
+
+func (q *Queries) UnbookmarkTweet(ctx context.Context, arg UnbookmarkTweetParams) error {
+	_, err := q.db.ExecContext(ctx, unbookmarkTweet, arg.UserID, arg.PostID)
+	return err
 }
 
 const unfollowUser = `-- name: UnfollowUser :exec

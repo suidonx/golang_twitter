@@ -46,6 +46,8 @@ func Setup(ac *controller.AuthController, tc *controller.TweetController, uc *co
 	router.DELETE("/posts/:postID/like/", tc.Unlike)
 	router.PUT("/posts/:postID/retweet/", tc.Retweet)
 	router.DELETE("/posts/:postID/retweet/", tc.Unretweet)
+	router.PUT("/posts/:postID/bookmark/", tc.BookmarkTweet)
+	router.DELETE("/posts/:postID/bookmark/", tc.UnbookmarkTweet)
 
 	router.GET("/users/:userID", uc.Show)
 	router.GET("/users/:userID/retweets/", uc.ListRetweet)
@@ -54,5 +56,6 @@ func Setup(ac *controller.AuthController, tc *controller.TweetController, uc *co
 	router.PUT("/users/:userID/follow/", uc.FollowUser)
 	router.DELETE("/users/:userID/follow/", uc.UnfollowUser)
 
+	router.GET("/bookmarks/", tc.ListBookmarks)
 	return router
 }

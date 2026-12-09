@@ -101,3 +101,38 @@ func (ts *TweetService) Unretweet(ctx context.Context, userID, postID uuid.UUID)
 
 	return nil
 }
+
+func (ts *TweetService) Bookmark(ctx context.Context, userID, postID uuid.UUID) (bool, error) {
+	bookmarkParams := repository.BookmarkTweetParams{
+		UserID: userID,
+		PostID: postID,
+	}
+	rowsAffected, err := ts.queries.BookmarkTweet(ctx, bookmarkParams)
+	if err != nil {
+		return false, err
+	}
+
+	return rowsAffected > 0, nil
+
+}
+
+func (ts *TweetService) Unbookmark(ctx context.Context, userID, postID uuid.UUID) error {
+	unbookmarkParams := repository.UnbookmarkTweetParams{
+		UserID: userID,
+		PostID: postID,
+	}
+	err := ts.queries.UnbookmarkTweet(ctx, unbookmarkParams)
+	if err != nil {
+		return err
+	}
+
+	return nil
+}
+
+func (ts *TweetService) ListBookmarks(ctx context.Context, userID uuid.UUID) ([]repository.Post, error) {
+	posts, err := ts.queries.ListBookmarks(ctx, userID)
+	if err != nil {
+		return []repository.Post{}, err
+	}
+	return posts, nil
+}

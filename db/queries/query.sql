@@ -97,3 +97,18 @@ WHERE id IN (SELECT follower_id FROM follows WHERE followee_id = $1)
 ORDER BY id
 LIMIT $2
 OFFSET $3;
+
+-- name: BookmarkTweet :execrows
+INSERT INTO bookmarks (user_id, post_id)
+VALUES ($1, $2)
+ON CONFLICT (user_id, post_id) DO NOTHING;
+
+-- name: UnbookmarkTweet :exec
+DELETE FROM bookmarks
+WHERE user_id = $1 AND post_id = $2;
+
+-- name: ListBookmarks :many
+SELECT posts.*
+FROM posts
+LEFT JOIN bookmarks ON bookmarks.post_id = posts.id
+WHERE $1 = bookmarks.user_id;
