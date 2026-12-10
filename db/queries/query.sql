@@ -133,9 +133,12 @@ ORDER BY id
 LIMIT $2
 OFFSET $3;
 
-
 -- name: ListGroups :many
 SELECT groups.*, group_members.user_id
 FROM groups
 INNER JOIN group_members ON groups.id = group_members.group_id
 WHERE groups.id IN (SELECT group_id FROM group_members WHERE group_members.user_id = $1);
+
+-- name: DeleteUser :exec
+DELETE FROM users
+WHERE id = $1;
