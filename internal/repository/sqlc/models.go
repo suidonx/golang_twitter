@@ -23,10 +23,33 @@ type Follow struct {
 	CreatedAt  time.Time
 }
 
+type Group struct {
+	ID        uuid.UUID
+	Name      string
+	CreatedBy uuid.UUID
+	CreatedAt time.Time
+	UpdatedAt time.Time
+}
+
+type GroupMember struct {
+	GroupID   uuid.UUID
+	UserID    uuid.UUID
+	CreatedAt time.Time
+}
+
 type Like struct {
 	UserID    uuid.UUID
 	PostID    uuid.UUID
 	CreatedAt time.Time
+}
+
+type Message struct {
+	ID        uuid.UUID
+	SenderID  uuid.UUID
+	GroupID   uuid.UUID
+	Content   string
+	CreatedAt time.Time
+	UpdatedAt time.Time
 }
 
 type Post struct {

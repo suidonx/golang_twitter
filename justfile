@@ -18,7 +18,7 @@ logs:
     docker compose logs -f
 
 # sqlcコード生成
-generate:
+gen:
     sqlc generate
 
 # テスト

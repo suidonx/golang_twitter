@@ -121,11 +121,21 @@ VALUES ($1, $2);
 INSERT INTO messages (sender_id, group_id, content)
 VALUES ($1, $2, $3);
 
--- name: ListMessagesByGroupID :many
+-- name: ListMessagesByUserID :many
 SELECT *
 FROM messages
-WHERE group_id = $1;
+WHERE messages.groups_id IN (
+    SELECT group_id
+    FROM group_members
+    WHERE user_id = $1
+)
+ORDER BY id
+LIMIT $2
+OFFSET $3;
+
 
 -- name: ListGroups :many
-SELECT *
-FROM groups;
+SELECT groups.*, group_members.user_id
+FROM groups
+INNER JOIN group_members ON groups.id = group_members.group_id
+WHERE groups.id IN (SELECT group_id FROM group_members WHERE group_members.user_id = $1);

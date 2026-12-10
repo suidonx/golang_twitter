@@ -61,12 +61,12 @@ CREATE TABLE groups (
 );
 
 CREATE TABLE group_members (
-  id         uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  group_id   uuid NOT NULL REFERENCES groups(id) ON DELETE CASCADE,
   user_id    uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   created_at timestamptz NOT NULL DEFAULT now()
 );
 
-CREATE TABLE message (
+CREATE TABLE messages (
   id         uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   sender_id  uuid NOT NULL REFERENCES users(id) ON DELETE SET NULL,
   group_id   uuid NOT NULL REFERENCES groups(id) ON DELETE CASCADE,

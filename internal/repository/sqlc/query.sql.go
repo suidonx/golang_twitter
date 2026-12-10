@@ -32,6 +32,37 @@ func (q *Queries) BookmarkTweet(ctx context.Context, arg BookmarkTweetParams) (i
 	return result.RowsAffected()
 }
 
+const createGroup = `-- name: CreateGroup :exec
+INSERT INTO groups (name, created_by)
+VALUES ($1, $2)
+`
+
+type CreateGroupParams struct {
+	Name      string
+	CreatedBy uuid.UUID
+}
+
+func (q *Queries) CreateGroup(ctx context.Context, arg CreateGroupParams) error {
+	_, err := q.db.ExecContext(ctx, createGroup, arg.Name, arg.CreatedBy)
+	return err
+}
+
+const createMessage = `-- name: CreateMessage :exec
+INSERT INTO messages (sender_id, group_id, content)
+VALUES ($1, $2, $3)
+`
+
+type CreateMessageParams struct {
+	SenderID uuid.UUID
+	GroupID  uuid.UUID
+	Content  string
+}
+
+func (q *Queries) CreateMessage(ctx context.Context, arg CreateMessageParams) error {
+	_, err := q.db.ExecContext(ctx, createMessage, arg.SenderID, arg.GroupID, arg.Content)
+	return err
+}
+
 const createPost = `-- name: CreatePost :exec
 INSERT INTO posts (content, user_id) VALUES ($1, $2)
 `
@@ -319,6 +350,101 @@ func (q *Queries) ListFollowing(ctx context.Context, arg ListFollowingParams) ([
 			&i.Email,
 			&i.PasswordHash,
 			&i.EmailVerifiedAt,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listGroups = `-- name: ListGroups :many
+SELECT groups.id, groups.name, groups.created_by, groups.created_at, groups.updated_at, group_members.user_id
+FROM groups
+INNER JOIN group_members ON groups.id = group_members.group_id
+WHERE groups.id IN (SELECT group_id FROM group_members WHERE group_members.user_id = $1)
+`
+
+type ListGroupsRow struct {
+	ID        uuid.UUID
+	Name      string
+	CreatedBy uuid.UUID
+	CreatedAt time.Time
+	UpdatedAt time.Time
+	UserID    uuid.UUID
+}
+
+func (q *Queries) ListGroups(ctx context.Context, userID uuid.UUID) ([]ListGroupsRow, error) {
+	rows, err := q.db.QueryContext(ctx, listGroups, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListGroupsRow
+	for rows.Next() {
+		var i ListGroupsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.CreatedBy,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.UserID,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listMessagesByUserID = `-- name: ListMessagesByUserID :many
+SELECT id, sender_id, group_id, content, created_at, updated_at
+FROM messages
+WHERE messages.groups_id IN (
+    SELECT group_id
+    FROM group_members
+    WHERE user_id = $1
+)
+ORDER BY id
+LIMIT $2
+OFFSET $3
+`
+
+type ListMessagesByUserIDParams struct {
+	UserID uuid.UUID
+	Limit  int32
+	Offset int32
+}
+
+func (q *Queries) ListMessagesByUserID(ctx context.Context, arg ListMessagesByUserIDParams) ([]Message, error) {
+	rows, err := q.db.QueryContext(ctx, listMessagesByUserID, arg.UserID, arg.Limit, arg.Offset)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Message
+	for rows.Next() {
+		var i Message
+		if err := rows.Scan(
+			&i.ID,
+			&i.SenderID,
+			&i.GroupID,
+			&i.Content,
 			&i.CreatedAt,
 			&i.UpdatedAt,
 		); err != nil {
