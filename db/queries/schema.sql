@@ -51,3 +51,26 @@ CREATE TABLE bookmarks (
   created_at timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (user_id, post_id)
 );
+
+CREATE TABLE groups (
+  id         uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  name CHAR NOT NULL,
+  created_by uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE group_members (
+  id         uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id    uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE message (
+  id         uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  sender_id  uuid NOT NULL REFERENCES users(id) ON DELETE SET NULL,
+  group_id   uuid NOT NULL REFERENCES groups(id) ON DELETE CASCADE,
+  content    text NOT NULL CHECK (char_length(content) <= 500),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);

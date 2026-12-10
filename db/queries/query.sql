@@ -112,3 +112,20 @@ SELECT posts.*
 FROM posts
 LEFT JOIN bookmarks ON bookmarks.post_id = posts.id
 WHERE $1 = bookmarks.user_id;
+
+-- name: CreateGroup :exec
+INSERT INTO groups (name, created_by)
+VALUES ($1, $2);
+
+-- name: CreateMessage :exec
+INSERT INTO messages (sender_id, group_id, content)
+VALUES ($1, $2, $3);
+
+-- name: ListMessagesByGroupID :many
+SELECT *
+FROM messages
+WHERE group_id = $1;
+
+-- name: ListGroups :many
+SELECT *
+FROM groups;
