@@ -55,6 +55,7 @@ func Setup(ac *controller.AuthController, tc *controller.TweetController, uc *co
 	router.GET("/users/:userID/followers/", uc.ListFollower)
 	router.PUT("/users/:userID/follow/", uc.FollowUser)
 	router.DELETE("/users/:userID/follow/", uc.UnfollowUser)
+	router.DELETE("/users/me", uc.DeleteMe)
 
 	router.GET("/groups", gc.ListGroup)
 	router.POST("/groups", gc.CreateGroup)

@@ -63,7 +63,7 @@ CREATE TABLE groups (
 CREATE TABLE group_members (
   group_id   uuid NOT NULL REFERENCES groups(id) ON DELETE CASCADE,
   user_id    uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  created_at timestamptz NOT NULL DEFAULT now()
+  created_at timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (group_id, user_id)
 );
 

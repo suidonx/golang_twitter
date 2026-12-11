@@ -69,3 +69,11 @@ func (us *UserService) ListFollower(ctx context.Context, followeeID uuid.UUID, l
 	}
 	return follows, nil
 }
+
+func (us *UserService) DeleteMe(ctx context.Context, userID uuid.UUID) error {
+	err := us.DeleteMe(ctx, userID)
+	if err != nil {
+		return err
+	}
+	return nil
+}

@@ -140,7 +140,7 @@ FROM groups
 INNER JOIN group_members ON groups.id = group_members.group_id
 WHERE groups.id IN (SELECT group_id FROM group_members WHERE group_members.user_id = $1);
 
--- name: DeleteUser :exec
+-- name: DeleteMe :exec
 DELETE FROM users
 WHERE id = $1;
 

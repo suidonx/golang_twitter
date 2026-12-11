@@ -200,3 +200,21 @@ func (uc *UserController) ListFollower(c *gin.Context) {
 	})
 	return
 }
+
+func (uc *UserController) DeleteMe(c *gin.Context) {
+	session := sessions.Default(c)
+
+	userID, ok := session.Get("user_id").(uuid.UUID)
+	if !ok {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "not logged in"})
+		return
+	}
+
+	err := uc.userService.DeleteMe(c.Request.Context(), userID)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "internal server error"})
+		return
+	}
+	c.Status(http.StatusNoContent)
+	return
+}
