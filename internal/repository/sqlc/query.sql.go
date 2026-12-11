@@ -231,6 +231,40 @@ func (q *Queries) GetUserByEmail(ctx context.Context, email string) (GetUserByEm
 	return i, err
 }
 
+const joinGroup = `-- name: JoinGroup :execrows
+INSERT INTO group_members (group_id, user_id)
+VALUES ($1, $2)
+ON CONFLICT (group_id, user_id) DO NOTHING
+`
+
+type JoinGroupParams struct {
+	GroupID uuid.UUID
+	UserID  uuid.UUID
+}
+
+func (q *Queries) JoinGroup(ctx context.Context, arg JoinGroupParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, joinGroup, arg.GroupID, arg.UserID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
+const leaveGroup = `-- name: LeaveGroup :exec
+DELETE FROM group_members
+WHERE group_id = $1 AND user_id = $2
+`
+
+type LeaveGroupParams struct {
+	GroupID uuid.UUID
+	UserID  uuid.UUID
+}
+
+func (q *Queries) LeaveGroup(ctx context.Context, arg LeaveGroupParams) error {
+	_, err := q.db.ExecContext(ctx, leaveGroup, arg.GroupID, arg.UserID)
+	return err
+}
+
 const likePost = `-- name: LikePost :execrows
 INSERT INTO likes (user_id, post_id)
 VALUES ($1, $2)
@@ -425,7 +459,7 @@ func (q *Queries) ListGroups(ctx context.Context, userID uuid.UUID) ([]ListGroup
 const listMessagesByUserID = `-- name: ListMessagesByUserID :many
 SELECT id, sender_id, group_id, content, created_at, updated_at
 FROM messages
-WHERE messages.groups_id IN (
+WHERE messages.group_id IN (
     SELECT group_id
     FROM group_members
     WHERE user_id = $1

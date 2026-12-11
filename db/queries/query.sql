@@ -124,7 +124,7 @@ VALUES ($1, $2, $3);
 -- name: ListMessagesByUserID :many
 SELECT *
 FROM messages
-WHERE messages.groups_id IN (
+WHERE messages.group_id IN (
     SELECT group_id
     FROM group_members
     WHERE user_id = $1
@@ -142,3 +142,12 @@ WHERE groups.id IN (SELECT group_id FROM group_members WHERE group_members.user_
 -- name: DeleteUser :exec
 DELETE FROM users
 WHERE id = $1;
+
+-- name: JoinGroup :execrows
+INSERT INTO group_members (group_id, user_id)
+VALUES ($1, $2)
+ON CONFLICT (group_id, user_id) DO NOTHING;
+
+-- name: LeaveGroup :exec
+DELETE FROM group_members
+WHERE group_id = $1 AND user_id = $2;

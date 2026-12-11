@@ -1,6 +1,7 @@
 package controller
 
 import (
+	"log/slog"
 	"net/http"
 	"strconv"
 
@@ -120,6 +121,7 @@ func (gc *GroupController) ListMessage(c *gin.Context) {
 	messages, err := gc.groupService.ListMessage(c.Request.Context(), userID, int32(limit+1), int32(offset))
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "internal server error"})
+		slog.Error(err.Error())
 		return
 	}
 

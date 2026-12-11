@@ -52,3 +52,29 @@ func (gs *GroupService) ListMessage(ctx context.Context, userID uuid.UUID, limit
 	}
 	return messages, nil
 }
+
+func (gs *GroupService) JoinGroup(ctx context.Context, userID, postID uuid.UUID) (bool, error) {
+	likePostParam := repository.LikePostParams{
+		UserID: userID,
+		PostID: postID,
+	}
+	rowsAffected, err := gs.queries.LikePost(ctx, likePostParam)
+	if err != nil {
+		return false, err
+	}
+
+	return rowsAffected > 0, nil
+}
+
+func (gs *GroupService) LeaveGroup(ctx context.Context, userID, postID uuid.UUID) error {
+	unlikePostParam := repository.UnlikePostParams{
+		UserID: userID,
+		PostID: postID,
+	}
+	err := ts.queries.UnlikePost(ctx, unlikePostParam)
+	if err != nil {
+		return err
+	}
+
+	return nil
+}

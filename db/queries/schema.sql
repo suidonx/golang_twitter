@@ -54,7 +54,7 @@ CREATE TABLE bookmarks (
 
 CREATE TABLE groups (
   id         uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  name CHAR NOT NULL,
+  name VARCHAR(50) NOT NULL,
   created_by uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now()
