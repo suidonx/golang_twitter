@@ -32,9 +32,10 @@ func (q *Queries) BookmarkTweet(ctx context.Context, arg BookmarkTweetParams) (i
 	return result.RowsAffected()
 }
 
-const createGroup = `-- name: CreateGroup :exec
+const createGroup = `-- name: CreateGroup :one
 INSERT INTO groups (name, created_by)
 VALUES ($1, $2)
+RETURNING id
 `
 
 type CreateGroupParams struct {
@@ -42,9 +43,11 @@ type CreateGroupParams struct {
 	CreatedBy uuid.UUID
 }
 
-func (q *Queries) CreateGroup(ctx context.Context, arg CreateGroupParams) error {
-	_, err := q.db.ExecContext(ctx, createGroup, arg.Name, arg.CreatedBy)
-	return err
+func (q *Queries) CreateGroup(ctx context.Context, arg CreateGroupParams) (uuid.UUID, error) {
+	row := q.db.QueryRowContext(ctx, createGroup, arg.Name, arg.CreatedBy)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
 }
 
 const createMessage = `-- name: CreateMessage :exec

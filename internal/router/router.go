@@ -59,8 +59,8 @@ func Setup(ac *controller.AuthController, tc *controller.TweetController, uc *co
 	router.GET("/groups", gc.ListGroup)
 	router.POST("/groups", gc.CreateGroup)
 	router.POST("/groups/:groupID/message", gc.CreateMessage)
-	router.PUT("/groups/:groupID/join", gc.JoinGroup)
-	router.DELETE("/groups/:groupID/leave", gc.LeaveGroup)
+	router.PUT("/groups/:groupID/membership/:userID", gc.JoinGroup)
+	router.DELETE("/groups/:groupID/membership/:userID", gc.LeaveGroup)
 
 	router.GET("/messages/", gc.ListMessage)
 	router.GET("/bookmarks/", tc.ListBookmarks)

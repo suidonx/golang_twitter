@@ -18,12 +18,32 @@ func NewGroupService(q *repository.Queries, db *sql.DB) *GroupService {
 }
 
 func (gs *GroupService) CreateGroup(ctx context.Context, groupName string, userID uuid.UUID) error {
-	createGroupParams := repository.CreateGroupParams{Name: groupName, CreatedBy: userID}
-	err := gs.queries.CreateGroup(ctx, createGroupParams)
+	tx, err := gs.db.BeginTx(ctx, nil)
 	if err != nil {
 		return err
 	}
-	return nil
+	defer tx.Rollback()
+
+	qtx := gs.queries.WithTx(tx)
+
+	createGroupParams := repository.CreateGroupParams{Name: groupName, CreatedBy: userID}
+
+	groupID, err := qtx.CreateGroup(ctx, createGroupParams)
+	if err != nil {
+		return err
+	}
+
+	joinGroupParams := repository.JoinGroupParams{
+		GroupID: groupID,
+		UserID:  userID,
+	}
+
+	_, err = qtx.JoinGroup(ctx, joinGroupParams)
+	if err != nil {
+		return err
+	}
+
+	return tx.Commit()
 }
 
 func (gs *GroupService) ListGroup(ctx context.Context, userID uuid.UUID) ([]repository.ListGroupsRow, error) {
@@ -53,12 +73,12 @@ func (gs *GroupService) ListMessage(ctx context.Context, userID uuid.UUID, limit
 	return messages, nil
 }
 
-func (gs *GroupService) JoinGroup(ctx context.Context, userID, postID uuid.UUID) (bool, error) {
-	likePostParam := repository.LikePostParams{
-		UserID: userID,
-		PostID: postID,
+func (gs *GroupService) JoinGroup(ctx context.Context, userID, groupID uuid.UUID) (bool, error) {
+	joinGroupParams := repository.JoinGroupParams{
+		GroupID: groupID,
+		UserID:  userID,
 	}
-	rowsAffected, err := gs.queries.LikePost(ctx, likePostParam)
+	rowsAffected, err := gs.queries.JoinGroup(ctx, joinGroupParams)
 	if err != nil {
 		return false, err
 	}
@@ -66,12 +86,12 @@ func (gs *GroupService) JoinGroup(ctx context.Context, userID, postID uuid.UUID)
 	return rowsAffected > 0, nil
 }
 
-func (gs *GroupService) LeaveGroup(ctx context.Context, userID, postID uuid.UUID) error {
-	unlikePostParam := repository.UnlikePostParams{
-		UserID: userID,
-		PostID: postID,
+func (gs *GroupService) LeaveGroup(ctx context.Context, userID, groupID uuid.UUID) error {
+	leaveGroupParams := repository.LeaveGroupParams{
+		GroupID: groupID,
+		UserID:  userID,
 	}
-	err := ts.queries.UnlikePost(ctx, unlikePostParam)
+	err := gs.queries.LeaveGroup(ctx, leaveGroupParams)
 	if err != nil {
 		return err
 	}

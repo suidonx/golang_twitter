@@ -113,9 +113,10 @@ FROM posts
 LEFT JOIN bookmarks ON bookmarks.post_id = posts.id
 WHERE $1 = bookmarks.user_id;
 
--- name: CreateGroup :exec
+-- name: CreateGroup :one
 INSERT INTO groups (name, created_by)
-VALUES ($1, $2);
+VALUES ($1, $2)
+RETURNING id;
 
 -- name: CreateMessage :exec
 INSERT INTO messages (sender_id, group_id, content)

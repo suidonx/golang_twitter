@@ -140,3 +140,58 @@ func (gc *GroupController) ListMessage(c *gin.Context) {
 	})
 	return
 }
+
+func (gc *GroupController) JoinGroup(c *gin.Context) {
+	groupID, err := uuid.Parse(c.Param("groupID"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid group ID"})
+		return
+	}
+
+	session := sessions.Default(c)
+
+	userID, ok := session.Get("user_id").(uuid.UUID)
+	if !ok {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "not logged in"})
+		return
+	}
+
+	created, err := gc.groupService.JoinGroup(c.Request.Context(), userID, groupID)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "server error"})
+		return
+	}
+
+	if created {
+		c.JSON(http.StatusCreated, gin.H{"message": "group joined"})
+	} else {
+		c.Status(http.StatusNoContent)
+	}
+	return
+}
+
+func (gc *GroupController) LeaveGroup(c *gin.Context) {
+	groupID, err := uuid.Parse(c.Param("groupID"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid group ID"})
+		return
+	}
+
+	session := sessions.Default(c)
+
+	userID, ok := session.Get("user_id").(uuid.UUID)
+	if !ok {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "not logged in"})
+		return
+	}
+
+	err = gc.groupService.LeaveGroup(c.Request.Context(), userID, groupID)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "server error"})
+		slog.Error(err.Error())
+		return
+	}
+
+	c.Status(http.StatusNoContent)
+	return
+}
