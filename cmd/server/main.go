@@ -4,25 +4,19 @@ import (
 	"database/sql"
 	"fmt"
 	"log"
-	"regexp"
 
-	"github.com/gin-gonic/gin/binding"
-	"github.com/go-playground/validator/v10"
 	_ "github.com/jackc/pgx/v5/stdlib"
 	"github.com/suidonx/golang_twitter/config"
 	"github.com/suidonx/golang_twitter/internal/controller"
 	repository "github.com/suidonx/golang_twitter/internal/repository/sqlc"
 	"github.com/suidonx/golang_twitter/internal/router"
 	"github.com/suidonx/golang_twitter/internal/service"
+	"github.com/suidonx/golang_twitter/internal/validation"
 )
 
 func main() {
-	if v, ok := binding.Validator.Engine().(*validator.Validate); ok {
-		if err := v.RegisterValidation("password", validatePassword); err != nil {
-			log.Fatal(err)
-		}
-	} else {
-		log.Fatal("unexpected error")
+	if err := validation.Register(); err != nil {
+		log.Fatal(err)
 	}
 
 	cfg := config.Load()
@@ -55,35 +49,4 @@ func main() {
 	r := router.Setup(authController, tweetController, userController, groupController)
 
 	r.Run(":8080")
-}
-
-var (
-	upperPattern  = regexp.MustCompile(`[A-Z]`)
-	lowerPattern  = regexp.MustCompile(`[a-z]`)
-	digitPattern  = regexp.MustCompile(`[0-9]`)
-	symbolPattern = regexp.MustCompile(`[!?_-]`)
-	lengthPattern = regexp.MustCompile(`^.{8,}$`)
-)
-
-var validatePassword validator.Func = func(fl validator.FieldLevel) bool {
-	password, ok := fl.Field().Interface().(string)
-	if ok {
-		if !upperPattern.MatchString(password) {
-			return false
-		}
-		if !lowerPattern.MatchString(password) {
-			return false
-		}
-		if !digitPattern.MatchString(password) {
-			return false
-		}
-		if !symbolPattern.MatchString(password) {
-			return false
-		}
-		if !lengthPattern.MatchString(password) {
-			return false
-		}
-		return true
-	}
-	return false
 }

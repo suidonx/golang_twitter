@@ -1,15 +1,21 @@
 package controller
 
 import (
+	"log"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
 
 	"github.com/gin-gonic/gin"
+	"github.com/suidonx/golang_twitter/internal/validation"
 )
 
 func TestSignUp(t *testing.T) {
+	if err := validation.Register(); err != nil {
+		log.Fatal(err)
+	}
+
 	router := gin.New()
 	ac := NewAuthController(nil)
 	router.POST("/signup", ac.SignUp)
