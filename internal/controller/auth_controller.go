@@ -83,6 +83,3 @@ func (ac *AuthController) Login(c *gin.Context) {
 	}
 	c.JSON(http.StatusOK, gin.H{"message": "ログインに成功しました"})
 }
-
-// 物理削除
-func DeleteAccount(c *gin.Context) {}
